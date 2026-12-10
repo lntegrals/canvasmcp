@@ -8,7 +8,8 @@ from fastmcp import FastMCP
 from fastmcp.tools import Tool, ToolResult
 
 from auth import ensure_canvas_auth_configured
-from specs.registry import TOOL_SPECS, dispatch_tool_call
+from auth.bridge import chrome_bridge_enabled
+from specs.registry import available_tool_specs, dispatch_tool_call
 from tools.files import read_course_file
 
 mcp = FastMCP("canvas-mcp")
@@ -22,7 +23,7 @@ class _SpecTool(Tool):
         return ToolResult(content=result, structured_content=result)
 
 
-for spec in TOOL_SPECS:
+for spec in available_tool_specs():
     mcp.add_tool(
         _SpecTool(
             name=spec.name,
@@ -35,22 +36,23 @@ for spec in TOOL_SPECS:
     )
 
 
-mcp.tool(
-    read_course_file,
-    name="read_course_file",
-    annotations={"readOnlyHint": True, "destructiveHint": False},
-    description=(
-        "Return a Canvas course file inline as an MCP embedded binary resource, for the chat model to read. "
-        "A file that fits is sent whole. A PDF, PowerPoint, Jupyter notebook, or text/code file too big for one "
-        "response comes in parts that keep whole pages, slides, cells, or lines together; the first call returns "
-        "part 1 and lists the rest, and part=N reads another. An image too big to send comes resized. A zip comes "
-        "with a list of its files (only the list when it's too big). Videos and audio come with Canvas's captions "
-        "when it has them, and only the captions when the file is too big. text_only=true returns just the text "
-        "(PDF, PowerPoint, Word, notebook, text, or the text files in a zip): less preferred, since images, "
-        "diagrams, and layout are lost, but useful when context is limited. For a local copy, use "
-        "download_course_file."
-    ),
-)
+if not chrome_bridge_enabled():
+    mcp.tool(
+        read_course_file,
+        name="read_course_file",
+        annotations={"readOnlyHint": True, "destructiveHint": False},
+        description=(
+            "Return a Canvas course file inline as an MCP embedded binary resource, for the chat model to read. "
+            "A file that fits is sent whole. A PDF, PowerPoint, Jupyter notebook, or text/code file too big for one "
+            "response comes in parts that keep whole pages, slides, cells, or lines together; the first call returns "
+            "part 1 and lists the rest, and part=N reads another. An image too big to send comes resized. A zip comes "
+            "with a list of its files (only the list when it's too big). Videos and audio come with Canvas's captions "
+            "when it has them, and only the captions when the file is too big. text_only=true returns just the text "
+            "(PDF, PowerPoint, Word, notebook, text, or the text files in a zip): less preferred, since images, "
+            "diagrams, and layout are lost, but useful when context is limited. For a local copy, use "
+            "download_course_file."
+        ),
+    )
 
 
 def _build_parser() -> argparse.ArgumentParser:

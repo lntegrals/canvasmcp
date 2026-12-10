@@ -12,12 +12,46 @@ If you're setting up a coding agent, point it at [`skills/canvas-cli/SKILL.md`](
 ## Install
 
 ```bash
-uv tool install git+https://github.com/ynbh/canvasmcp.git
+uv tool install git+https://github.com/lntegrals/canvasmcp.git
 ```
 
 Add `@<tag-or-commit>` to the URL to pin a version. To work on the code instead, run `uv sync`, then `uv run canvas`.
 
 ## Sign in
+
+### Chrome on Windows
+
+Set up the [AutoCanvas extension and local bridge](https://github.com/thvl3/AutoCanvas/tree/v0.1.10#setup),
+pair the extension with your Canvas origin, and keep a signed-in Canvas tab open.
+Then, with the CLI installed, run:
+
+```powershell
+$env:CANVAS_AUTH_MODE = 'chrome-bridge'
+$env:CANVAS_BASE_URL = 'https://school.instructure.com'
+$env:CANVAS_BRIDGE_STATE_DIR = Join-Path $env:LOCALAPPDATA 'autocanvas/bridge'
+canvas auth-status
+canvas courses
+```
+
+Use the same absolute `CANVAS_BRIDGE_STATE_DIR` as AutoCanvas if you changed its
+default. Set `CANVAS_BRIDGE_PORT` if you use a port other than `47821`. Pass the
+same environment settings to the MCP process. For example, with Codex:
+
+```powershell
+codex mcp add canvas-chrome --env CANVAS_AUTH_MODE=chrome-bridge `
+  --env "CANVAS_BASE_URL=$env:CANVAS_BASE_URL" `
+  --env "CANVAS_BRIDGE_STATE_DIR=$env:CANVAS_BRIDGE_STATE_DIR" `
+  -- canvas-mcp --transport stdio
+```
+
+Chrome makes read-only requests through the Canvas tab. The CLI uses the local
+bridge pairing state, and Chrome keeps the Canvas session cookies in the browser.
+Use `canvas tool list` to see the supported operations and options. This mode
+includes courses, assignment details and rubrics, and the planner. File downloads,
+inbox, quizzes, and writes require a direct browser session. Your Canvas
+permissions still apply to course pages and file metadata.
+
+### Direct browser sessions
 
 Log in to Canvas in Chrome, then check that the CLI can see your session:
 

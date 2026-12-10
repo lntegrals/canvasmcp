@@ -5,6 +5,7 @@ from auth import (
     read_chrome_session_cookies,
     resolve_canvas_base_url,
 )
+from auth.bridge import ChromeBridge, chrome_bridge_enabled, chrome_bridge_origin
 
 from .assignments import CanvasAssignmentsMixin
 from .base import CanvasClientBase
@@ -30,6 +31,9 @@ class CanvasClient(
 
 
 def create_canvas_client_from_env() -> CanvasClient:
+    if chrome_bridge_enabled():
+        origin = chrome_bridge_origin()
+        return CanvasClient(base_url=origin, chrome_bridge=ChromeBridge(origin))
     base_url = resolve_canvas_base_url()
     cookies = read_chrome_session_cookies(base_url)
     if cookies:

@@ -19,7 +19,12 @@ class CanvasCoursesMixin:
         limit: int = 50,
     ) -> list[dict[str, Any]]:
         def _load(canvas: Canvas) -> list[dict[str, Any]]:
-            if favorites_only:
+            if favorites_only and self.chrome_bridge is not None:
+                raw = (
+                    course for course in canvas.get_courses(include=["term", "favorites"], per_page=MAX_PER_PAGE)
+                    if getattr(course, "is_favorite", False)
+                )
+            elif favorites_only:
                 raw = self._custom_paginated_call(
                     canvas,
                     content_class=Course,

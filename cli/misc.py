@@ -7,11 +7,11 @@ import typer
 
 from auth import CanvasAPIError, get_auth_status
 from cli.output import emit, fail, invoke
-from specs.registry import TOOL_SPECS
+from specs.registry import available_tool_specs
 
 misc_app = typer.Typer()
 tool_app = typer.Typer(help="Low-level tool access.")
-TOOL_NAMES = sorted(spec.name for spec in TOOL_SPECS)
+TOOL_NAMES = sorted(spec.name for spec in available_tool_specs())
 
 
 def safe_auth_status() -> dict[str, object]:

@@ -14,6 +14,7 @@ from canvasapi.paginated_list import PaginatedList
 from canvasapi.util import combine_kwargs
 
 from auth import CanvasAPIError, apply_chrome_session_to_http_session
+from auth.bridge import ChromeBridge, ChromeBridgeSession
 from auth.urls import canvas_root_url, normalize_canvas_api_base_url
 
 DEFAULT_CANVAS_BASE_URL = "https://canvas.instructure.com"
@@ -49,6 +50,7 @@ def _status_code_for_canvas_exception(exc: CanvasException) -> int | None:
 class CanvasClientBase:
     base_url: str = DEFAULT_CANVAS_BASE_URL
     cookie_provider: Callable[[], tuple[str, str] | None] | None = None
+    chrome_bridge: ChromeBridge | None = None
     _root_url: str = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
@@ -84,7 +86,12 @@ class CanvasClientBase:
         try:
             canvas = Canvas(self._root_url, "")
             try:
-                self._inject_session_cookies(canvas)
+                if self.chrome_bridge is None:
+                    self._inject_session_cookies(canvas)
+                else:
+                    requester = getattr(canvas, "_Canvas__requester")
+                    requester._session.close()
+                    requester._session = ChromeBridgeSession(self.chrome_bridge)
                 return action(canvas)
             finally:
                 self._close_canvas(canvas)

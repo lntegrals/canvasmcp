@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 from jsonschema import Draft202012Validator
 
 from auth import CanvasAPIError
+from auth.bridge import chrome_bridge_enabled
 from specs.assignments import ASSIGNMENT_TOOL_SPECS
 from specs.content import CONTENT_TOOL_SPECS
 from specs.core import CORE_TOOL_SPECS
@@ -25,6 +28,40 @@ TOOL_SPECS: list[ToolSpec] = [
 
 _SPEC_MAP: dict[str, ToolSpec] = {spec.name: spec for spec in TOOL_SPECS}
 
+# The bridge supports a subset of the legacy Canvas API paths and query parameters.
+_CHROME_BRIDGE_TOOLS = {
+    "get_today": (),
+    "list_courses": (),
+    "resolve_course": (),
+    "get_course_overview": (),
+    "get_course_syllabus": (),
+    "list_course_pages": ("search", "published_only"),
+    "canvas_get_page": (),
+    "list_modules": ("search",),
+    "list_course_assignments": ("search", "bucket"),
+    "get_assignment_details": (),
+    "get_assignment_rubric": ("include_assessment", "include_peer_reviews"),
+    "list_assignment_groups": (),
+    "list_course_files": ("search", "sort", "order"),
+    "list_todo_items": (),
+    "list_planner_items": ("incomplete_only",),
+}
+
+
+def available_tool_specs() -> list[ToolSpec]:
+    if not chrome_bridge_enabled():
+        return TOOL_SPECS
+    return [
+        replace(spec, parameters={
+            **spec.parameters,
+            "properties": {
+                key: value for key, value in spec.parameters["properties"].items()
+                if key not in _CHROME_BRIDGE_TOOLS[spec.name]
+            },
+        })
+        for spec in TOOL_SPECS if spec.name in _CHROME_BRIDGE_TOOLS
+    ]
+
 # A blank query returns no matches by design, so it skips the blank check below.
 _BLANK_ALLOWED = {("resolve_course", "query")}
 
@@ -43,6 +80,18 @@ def dispatch_tool_call(
     spec = _SPEC_MAP.get(name)
     if spec is None:
         return tool_error("unknown_tool", f"Unknown tool: {name}")
+    if chrome_bridge_enabled():
+        excluded = _CHROME_BRIDGE_TOOLS.get(name)
+        if excluded is None:
+            return tool_error("unsupported_in_chrome_bridge", f"{name} is unavailable in Chrome bridge mode.")
+        supplied = args or {}
+        used = [
+            key for key in excluded
+            if supplied.get(key) not in (None, "")
+            and (supplied[key] is not False or key == "published_only")
+        ]
+        if used:
+            return tool_error("unsupported_in_chrome_bridge", f"Chrome bridge mode does not support: {', '.join(used)}.")
 
     payload = {
         key: value
