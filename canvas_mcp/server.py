@@ -8,7 +8,7 @@ from fastmcp import FastMCP
 from fastmcp.tools import Tool, ToolResult
 
 from auth import ensure_canvas_auth_configured
-from auth.bridge import chrome_bridge_enabled
+from auth.bridge import ChromeBridge, chrome_bridge_enabled, chrome_bridge_origin
 from specs.registry import available_tool_specs, dispatch_tool_call
 from tools.files import read_course_file
 
@@ -78,8 +78,11 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> None:
-    ensure_canvas_auth_configured()
     args = _build_parser().parse_args(argv)
+    if chrome_bridge_enabled():
+        ChromeBridge(chrome_bridge_origin()).start()
+    else:
+        ensure_canvas_auth_configured()
 
     run_kwargs: dict[str, Any] = {"show_banner": not args.no_banner}
     if args.transport != "stdio":

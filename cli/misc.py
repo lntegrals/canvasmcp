@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Annotated
 
 import typer
 
 from auth import CanvasAPIError, get_auth_status
+from auth.bridge import ChromeBridge, ChromeSettings, validate_origin
 from cli.output import emit, fail, invoke
 from specs.registry import available_tool_specs
 
@@ -130,6 +132,21 @@ def resolve_url(
 @misc_app.command("auth-status")
 def auth_status() -> None:
     emit(safe_auth_status(), tool_name="auth_status", failures=False)
+
+
+@misc_app.command("chrome-setup")
+def chrome_setup(origin: str) -> None:
+    """Start the local connection and print the bundled Chrome extension setup."""
+    try:
+        settings = ChromeSettings.create(validate_origin(origin))
+        ChromeBridge(settings.origin).start()
+    except (CanvasAPIError, OSError) as exc:
+        fail("chrome_setup", str(exc))
+    extension = Path(__file__).resolve().parent.parent / "canvas_mcp" / "chrome_extension"
+    typer.echo(f"Chrome extension folder: {extension}")
+    typer.echo(f"Canvas address: {settings.origin}")
+    typer.echo(f"Pairing code: {settings.pairing_code()}")
+    typer.echo("Load the folder at chrome://extensions and open Canvas MCP's extension options.")
 
 
 @tool_app.command("list")

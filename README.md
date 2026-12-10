@@ -19,37 +19,35 @@ Add `@<tag-or-commit>` to the URL to pin a version. To work on the code instead,
 
 ## Sign in
 
-### Chrome on Windows
+### Google Chrome
 
-Set up the [AutoCanvas extension and local bridge](https://github.com/thvl3/AutoCanvas/tree/v0.1.10#setup),
-pair the extension with your Canvas origin, and keep a signed-in Canvas tab open.
-Then, with the CLI installed, run:
-
-```powershell
-$env:CANVAS_AUTH_MODE = 'chrome-bridge'
-$env:CANVAS_BASE_URL = 'https://school.instructure.com'
-$env:CANVAS_BRIDGE_STATE_DIR = Join-Path $env:LOCALAPPDATA 'autocanvas/bridge'
-canvas auth-status
-canvas courses
-```
-
-Use the same absolute `CANVAS_BRIDGE_STATE_DIR` as AutoCanvas if you changed its
-default. Set `CANVAS_BRIDGE_PORT` if you use a port other than `47821`. Pass the
-same environment settings to the MCP process. For example, with Codex:
+Load the Canvas MCP extension shipped with this repository to connect to an
+existing Chrome session. Run this once per installation:
 
 ```powershell
-codex mcp add canvas-chrome --env CANVAS_AUTH_MODE=chrome-bridge `
-  --env "CANVAS_BASE_URL=$env:CANVAS_BASE_URL" `
-  --env "CANVAS_BRIDGE_STATE_DIR=$env:CANVAS_BRIDGE_STATE_DIR" `
-  -- canvas-mcp --transport stdio
+canvas chrome-setup https://school.instructure.com
 ```
 
-Chrome makes read-only requests through the Canvas tab. The CLI uses the local
-bridge pairing state, and Chrome keeps the Canvas session cookies in the browser.
-Use `canvas tool list` to see the supported operations and options. This mode
-includes courses, assignment details and rubrics, and the planner. File downloads,
-inbox, quizzes, and writes require a direct browser session. Your Canvas
-permissions still apply to course pages and file metadata.
+1. Save the extension folder and pairing code printed by the setup command.
+2. In Chrome, open `chrome://extensions`, enable **Developer mode**, select
+   **Load unpacked**, and choose the printed folder.
+3. Open the **Canvas MCP** extension options. Enter your Canvas origin and the
+   code, allow access to that Canvas site, and keep a signed-in tab open.
+4. Run `canvas auth-status` to check the session.
+
+Use the normal `canvas` and `canvas-mcp` commands after pairing. No external
+server, Chrome cookie export, or auth-mode variable is required. For Codex,
+register `canvas-mcp` with its normal command:
+
+```powershell
+codex mcp add canvas -- canvas-mcp --transport stdio
+```
+
+Canvas MCP starts its local Chrome connection on demand. The extension uses
+the Canvas tab for read-only REST API requests, including courses, assignments,
+announcements, and the planner. Chrome keeps the Canvas session credentials in
+the browser. File downloads, New Quizzes, and operations that modify Canvas
+require a direct browser session.
 
 ### Direct browser sessions
 

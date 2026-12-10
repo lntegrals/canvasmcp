@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from tempfile import TemporaryDirectory
 from unittest import mock
 
 import browser_cookie3
@@ -8,6 +9,15 @@ import requests
 
 import tools.common
 from client import CanvasClient
+
+
+def pytest_configure(config):
+    # The MCP catalog is built at import time, before per-test fixtures run.
+    state = TemporaryDirectory(prefix="canvasmcp-test-state-")
+    env = pytest.MonkeyPatch()
+    env.setenv("CANVAS_CHROME_STATE_DIR", state.name)
+    config.add_cleanup(state.cleanup)
+    config.add_cleanup(env.undo)
 
 
 def _forbid(what: str):

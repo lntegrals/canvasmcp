@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canvas MCP setup</title>
+<link rel="stylesheet" href="options.css">
+<h1>Connect Canvas MCP</h1>
+<p>Run <code>canvas chrome-setup https://your-school.instructure.com</code>, then enter the Canvas address and pairing code it prints.</p>
+<form>
+  <label>Canvas address <input id="origin" type="url" required placeholder="https://your-school.instructure.com"></label>
+  <label>Pairing code <input id="code" type="text" required autocomplete="off" spellcheck="false" maxlength="16"></label>
+  <button>Connect to Canvas</button>
+</form>
+<p id="status" role="status">Keep a signed-in Canvas tab open after pairing.</p>
+<script src="options.js"></script>
+</html>

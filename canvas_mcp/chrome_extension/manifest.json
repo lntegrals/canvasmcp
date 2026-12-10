@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Canvas MCP",
+  "version": "0.1.0",
+  "description": "Read Canvas from the signed-in tab for the local Canvas MCP server.",
+  "minimum_chrome_version": "120",
+  "permissions": ["storage", "scripting", "alarms"],
+  "optional_host_permissions": ["https://*/*"],
+  "background": {"service_worker": "background.js"},
+  "options_ui": {"page": "options.html", "open_in_tab": true},
+  "action": {"default_title": "Canvas MCP setup"},
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src ws://127.0.0.1:47937"
+  }
+}
